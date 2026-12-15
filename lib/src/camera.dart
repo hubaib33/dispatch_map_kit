@@ -19,6 +19,15 @@ class TaxiMapController {
   /// Whether an OSM or a Google map is the one being driven.
   bool _googleActive = false;
 
+  /// Called (after the frame) when the map on top is removed and an older one
+  /// is on top again. That older map missed every fit while it was covered, so
+  /// re-frame it here, e.g. `controller.onUncovered = () => _map.fit(points)`.
+  VoidCallback? onUncovered;
+
+  void _uncovered() {
+    WidgetsBinding.instance.addPostFrameCallback((_) => onUncovered?.call());
+  }
+
   // ── used by TaxiMap ───────────────────────────────────────────────────────
 
   void attachOsm(fm.MapController c) {
@@ -27,12 +36,10 @@ class TaxiMapController {
     _googleActive = false;
   }
 
-  /// True when an older OSM map is on top again (it missed every fit while it
-  /// was covered, so the caller should re-frame it).
-  bool detachOsm(fm.MapController c) {
+  void detachOsm(fm.MapController c) {
     final wasTop = _osm.isNotEmpty && identical(_osm.last, c);
     _osm.remove(c);
-    return wasTop && _osm.isNotEmpty;
+    if (wasTop && _osm.isNotEmpty) _uncovered();
   }
 
   void attachGoogle(gm.GoogleMapController c) {
@@ -41,10 +48,10 @@ class TaxiMapController {
     _googleActive = true;
   }
 
-  bool detachGoogle(gm.GoogleMapController c) {
+  void detachGoogle(gm.GoogleMapController c) {
     final wasTop = _google.isNotEmpty && identical(_google.last, c);
     _google.remove(c);
-    return wasTop && _google.isNotEmpty;
+    if (wasTop && _google.isNotEmpty) _uncovered();
   }
 
   /// The map on top, for reading the zoom or centre. Null for a Google map.
