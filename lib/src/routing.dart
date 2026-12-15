@@ -52,11 +52,22 @@ class GoogleDirections {
   /// Directions allows at most 25 waypoints between origin and destination.
   static const int maxWaypoints = 25;
 
+  /// Called with the reason when Google cannot route and [planRoute] falls back
+  /// to OSRM (API not enabled, key not allowed, no route). Show it as a toast.
+  static void Function(String message)? onError;
+
   /// Route through [stops] (first = origin, last = destination, the rest are
   /// stopovers). Null when Google cannot route it; never throws.
   static Future<RouteResult?> route(List<LatLng> stops) async {
-    if (stops.length < 2 || !GoogleMapsScript.isLoaded) return null;
-    if (stops.length - 2 > maxWaypoints) return null;
+    if (stops.length < 2) return null;
+    if (!GoogleMapsScript.isLoaded) {
+      onError?.call('Google Maps is not loaded.');
+      return null;
+    }
+    if (stops.length - 2 > maxWaypoints) {
+      onError?.call('Too many stops for Google Directions (max $maxWaypoints vias).');
+      return null;
+    }
     try {
       gjs.LatLng g(LatLng p) => gjs.LatLng(p.latitude, p.longitude);
       final result = await gjs.DirectionsService().route(gjs.DirectionsRequest(
@@ -68,7 +79,10 @@ class GoogleDirections {
             gjs.DirectionsWaypoint(location: g(p), stopover: true),
         ].toJS,
       ));
-      if (result.routes.isEmpty) return null;
+      if (result.routes.isEmpty) {
+        onError?.call('Google found no route between these stops.');
+        return null;
+      }
       final route = result.routes.first;
       final points = [
         for (final p in route.overviewPath)
@@ -76,6 +90,7 @@ class GoogleDirections {
       ];
       if (route.legs.isEmpty || points.length < 2) return null;
       return RouteResult(
+        source: MapProviderType.google,
         legMeters: [
           for (final l in route.legs) (l.distance?.value ?? 0).toDouble(),
         ],
@@ -86,6 +101,8 @@ class GoogleDirections {
       );
     } catch (e) {
       debugPrint('Google directions: $e');
+      onError?.call('Google Directions failed: $e. Enable "Directions API" '
+          'for this key.');
       return null;
     }
   }

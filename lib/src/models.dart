@@ -63,7 +63,12 @@ class RouteResult {
     required this.legMeters,
     required this.legSeconds,
     required this.points,
+    this.source = MapProviderType.osm,
   });
+
+  /// Which router produced this: Google, or OSRM (also when Google was asked
+  /// but failed and OSRM took over).
+  final MapProviderType source;
 
   /// Distance / time of each leg, in the order of the stops given — leg i runs
   /// stop i -> stop i+1.
