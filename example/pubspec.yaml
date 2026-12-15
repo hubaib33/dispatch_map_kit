@@ -1,0 +1,17 @@
+name: dispatch_map_kit_example
+description: Demo of dispatch_map_kit.
+publish_to: 'none'
+version: 1.0.0
+
+environment:
+  sdk: ^3.6.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  latlong2: ^0.9.1
+  dispatch_map_kit:
+    path: ../
+
+flutter:
+  uses-material-design: true

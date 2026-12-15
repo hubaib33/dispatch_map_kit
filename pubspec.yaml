@@ -1,0 +1,29 @@
+name: dispatch_map_kit
+description: >-
+  Switchable OpenStreetMap / Google Maps for the taxi dispatch dashboard: one
+  TaxiMap widget driven by parameters, camera control, OSRM and Google
+  Directions routing, and Google Places address search. Flutter web only.
+version: 0.1.0
+publish_to: 'none'
+
+environment:
+  sdk: ^3.6.0
+  flutter: ">=3.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  dio: ^5.9.0
+  flutter_map: ^8.2.2
+  latlong2: ^0.9.1
+  flutter_polyline_points: ^3.1.0
+  google_maps_flutter: ^2.5.0
+  google_maps: ^8.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
