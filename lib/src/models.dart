@@ -15,6 +15,7 @@ class TaxiMapMarker {
     this.width = 30,
     this.height = 30,
     this.zIndex = 1,
+    this.iconKey,
   });
 
   /// Unique within the list; it is the marker's identity on the Google map.
@@ -38,6 +39,13 @@ class TaxiMapMarker {
 
   /// Google only: higher draws on top.
   final int zIndex;
+
+  /// Google only: when set (and [osmChild] is), the Google pin is drawn from
+  /// [osmChild] — the same picture as on the OSM map — instead of a coloured
+  /// default pin. The picture is made once per key and reused, so the key must
+  /// identify how the widget looks: two markers with the same key share one
+  /// image. Example: 'pickup', 'via_V2', 'driver_POB_AB12'.
+  final String? iconKey;
 }
 
 /// A zone overlay (polygon).

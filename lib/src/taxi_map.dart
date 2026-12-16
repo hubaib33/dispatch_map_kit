@@ -5,6 +5,7 @@ import 'package:latlong2/latlong.dart';
 
 import 'camera.dart';
 import 'models.dart';
+import 'widget_bitmap.dart';
 
 /// A map that is OpenStreetMap or Google Maps depending on [provider], drawn
 /// from the same plain parameters either way.
@@ -71,6 +72,11 @@ class TaxiMap extends StatefulWidget {
 class _TaxiMapState extends State<TaxiMap> {
   final fm.MapController _osm = fm.MapController();
   gm.GoogleMapController? _google;
+
+  /// Google icons already drawn from marker widgets, by iconKey, and the keys
+  /// being drawn right now.
+  final Map<String, gm.BitmapDescriptor> _icons = {};
+  final Set<String> _drawing = {};
 
   LatLng get _start =>
       widget.route.isNotEmpty ? widget.route.first : widget.initialCenter;
@@ -178,6 +184,30 @@ class _TaxiMapState extends State<TaxiMap> {
 
   // ── Google ────────────────────────────────────────────────────────────────
 
+  /// The icon for [m] on Google: its widget as a picture once that is ready,
+  /// and the coloured pin until then (or when it has no iconKey / widget).
+  gm.BitmapDescriptor _iconFor(TaxiMapMarker m) {
+    final key = m.iconKey;
+    if (key != null && m.osmChild != null) {
+      final ready = _icons[key];
+      if (ready != null) return ready;
+      if (_drawing.add(key)) _draw(key, m);
+    }
+    return gm.BitmapDescriptor.defaultMarkerWithHue(
+        m.googleHue ?? gm.BitmapDescriptor.hueRed);
+  }
+
+  Future<void> _draw(String key, TaxiMapMarker m) async {
+    final icon = await widgetToMarkerIcon(
+      m.osmChild!,
+      size: Size(m.width, m.height),
+      pixelRatio: 2,
+    );
+    if (icon != null) _icons[key] = icon;
+    _drawing.remove(key);
+    if (icon != null && mounted) setState(() {});
+  }
+
   Widget _googleMap() {
     return gm.GoogleMap(
       key: const ValueKey('google'),
@@ -195,8 +225,12 @@ class _TaxiMapState extends State<TaxiMap> {
           gm.Marker(
             markerId: gm.MarkerId(m.id),
             position: gm.LatLng(m.point.latitude, m.point.longitude),
-            icon: gm.BitmapDescriptor.defaultMarkerWithHue(
-                m.googleHue ?? gm.BitmapDescriptor.hueRed),
+            icon: _iconFor(m),
+            // flutter_map centres the marker's box on the point; match it when
+            // the icon is the widget's picture.
+            anchor: m.iconKey != null && _icons.containsKey(m.iconKey)
+                ? const Offset(0.5, 0.5)
+                : const Offset(0.5, 1.0),
             infoWindow: gm.InfoWindow(title: m.title),
             zIndexInt: m.zIndex,
           ),

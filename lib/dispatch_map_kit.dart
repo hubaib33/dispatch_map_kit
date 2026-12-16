@@ -13,3 +13,4 @@ export 'src/models.dart';
 export 'src/places.dart';
 export 'src/routing.dart';
 export 'src/taxi_map.dart';
+export 'src/widget_bitmap.dart';
